@@ -113,7 +113,9 @@ final class BackupsModel: ObservableObject {
     }
 
     func deleteSelectedSnapshots() async {
+        // Solo fechas con dígitos y guiones: el texto va a un comando con privilegios de administrador.
         let stamps = snapshots.filter { selectedSnapshots.contains($0.id) }.map(\.stamp)
+            .filter { !$0.isEmpty && $0.allSatisfy { $0.isNumber || $0 == "-" } }
         guard !stamps.isEmpty else { return }
         isDeletingSnapshots = true
         let command = stamps.map { "/usr/bin/tmutil deletelocalsnapshots \($0)" }.joined(separator: "; ")

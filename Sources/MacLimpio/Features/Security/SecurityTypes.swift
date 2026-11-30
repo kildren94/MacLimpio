@@ -61,7 +61,9 @@ struct Finding: Identifiable {
     var action: FindingAction? = nil
 
     /// Clave estable para poder "ignorar" un hallazgo entre análisis.
-    var key: String { category.rawValue + "|" + (path?.path ?? title) }
+    /// Incluye el título y la ruta (o el detalle) para que «Ignorar» afecte solo a ese hallazgo:
+    /// p. ej. ignorar una tarea cron no oculta las demás, ni las redirecciones de /etc/hosts los bloqueos.
+    var key: String { category.rawValue + "|" + title + "|" + (path?.path ?? detail) }
 }
 
 /// Indicadores de compromiso (IOC) públicos de malware y adware conocido para macOS.
