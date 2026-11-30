@@ -9,7 +9,7 @@ struct BackupsView: View {
         VStack(spacing: 0) {
             SectionHeader(title: "Respaldos y snapshots",
                           subtitle: "Copias de iPhone/iPad y snapshots locales de Time Machine: suelen ocupar muchos GB.",
-                          icon: "externaldrive.badge.timemachine", tint: .cyan) {
+                          icon: "externaldrive.badge.timemachine", tint: .appCyan) {
                 Button {
                     Task { await model.load() }
                 } label: {
@@ -20,13 +20,13 @@ struct BackupsView: View {
 
             if let msg = model.message {
                 HStack {
-                    Image(systemName: "info.circle.fill").foregroundColor(.cyan)
+                    Image(systemName: "info.circle.fill").foregroundColor(.appCyan)
                     Text(msg).font(.callout)
                     Spacer()
                     Button { model.message = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.cyan.opacity(0.1)))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.appCyan.opacity(0.1)))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
             }
@@ -47,7 +47,7 @@ struct BackupsView: View {
                         ForEach(model.backups) { b in
                             HStack(spacing: 12) {
                                 Image(systemName: (b.model ?? "").lowercased().contains("ipad") ? "ipad" : "iphone")
-                                    .font(.title2).foregroundColor(.cyan).frame(width: 30)
+                                    .font(.title2).foregroundColor(.appCyan).frame(width: 30)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
                                         Text(b.deviceName).font(.headline)
@@ -58,7 +58,7 @@ struct BackupsView: View {
                                         .font(.caption).foregroundColor(.secondary)
                                 }
                                 Spacer()
-                                Text(Fmt.bytes(b.size)).font(.headline).monospacedDigit()
+                                Text(Fmt.bytes(b.size)).font(.headline).monoDigits()
                                 RevealButton(url: b.url)
                                 Button("Eliminar…") { pendingBackup = b }
                             }
@@ -88,7 +88,7 @@ struct BackupsView: View {
                         }
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: false))
+                .insetList(alternating: false)
             }
 
             ActionBar {
@@ -106,18 +106,17 @@ struct BackupsView: View {
                 } label: {
                     Label("Eliminar snapshots (\(model.selectedSnapshots.count))", systemImage: "trash")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+                .prominentButton(.appCyan)
                 .disabled(model.selectedSnapshots.isEmpty || model.isDeletingSnapshots)
             }
-            .alert("¿Eliminar \(model.selectedSnapshots.count) snapshot(s)?", isPresented: $confirmSnapshots) {
-                Button("Eliminar", role: .destructive) { Task { await model.deleteSelectedSnapshots() } }
-                Button("Cancelar", role: .cancel) {}
-            } message: {
-                Text("Esto no afecta a los respaldos guardados en tu disco de Time Machine. macOS te pedirá tu contraseña de administrador.")
+            .alert(isPresented: $confirmSnapshots) {
+                Alert(title: Text("¿Eliminar \(model.selectedSnapshots.count) snapshot(s)?"),
+                      message: Text("Esto no afecta a los respaldos guardados en tu disco de Time Machine. macOS te pedirá tu contraseña de administrador."),
+                      primaryButton: .destructive(Text("Eliminar")) { Task { await model.deleteSelectedSnapshots() } },
+                      secondaryButton: .cancel(Text("Cancelar")))
             }
         }
-        .task { if !model.loaded { await model.load() } }
+        .taskCompat { if !model.loaded { await model.load() } }
         .alert(item: $pendingBackup) { b in
             Alert(title: Text("¿Eliminar el respaldo de «\(b.deviceName)»?"),
                   message: Text("Ocupa \(Fmt.bytes(b.size)) y es del \(Fmt.date(b.date)). Antes de borrarlo, asegúrate de tener un respaldo en iCloud o uno más reciente. Irá a la Papelera."),

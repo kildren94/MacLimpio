@@ -38,7 +38,9 @@ App nativa para macOS (SwiftUI) que reúne en una sola ventana:
    - Si faltan las herramientas de desarrollo de Apple, aparece una ventana de macOS: pulsa **Instalar**, espera a que termine y repite el paso 2.
    - Luego compila la app (3 a 5 minutos la primera vez), la copia a **Aplicaciones** y la abre.
 
-Requisitos: macOS 12 Monterey o superior (Intel o Apple Silicon). No necesitas Xcode completo.
+Requisitos para usar la app: macOS 11 Big Sur o superior (Intel o Apple Silicon).
+
+La forma más simple es descargar el `.dmg` ya compilado desde la página de Releases del repositorio en GitHub. Para compilarla tú mismo con el instalador de doble clic necesitas macOS 12 Monterey o superior, porque las herramientas de Apple para Big Sur traen una versión de Swift demasiado antigua. La app compilada sí funciona en Big Sur.
 
 ### Instalación manual (Terminal)
 
@@ -59,7 +61,7 @@ Sin `--install` la app queda en `build/MacLimpio.app`.
 
 macOS oculta varias carpetas (Papelera, contenedores de apps, Mail, etc.) a las apps que no tienen este permiso, y los análisis quedan incompletos.
 
-1. Abre **Ajustes del Sistema › Seguridad y privacidad › Privacidad › Acceso total al disco** (en Monterey: *Preferencias del Sistema*).
+1. Abre **Ajustes del Sistema › Seguridad y privacidad › Privacidad › Acceso total al disco** (en Big Sur y Monterey: *Preferencias del Sistema*).
 2. Pulsa el candado, luego **+** y elige `MacLimpio.app`.
 3. Cierra y vuelve a abrir MacLimpio.
 

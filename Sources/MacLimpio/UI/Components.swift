@@ -40,7 +40,7 @@ struct ActionBar<Content: View>: View {
             HStack(spacing: 12) { content() }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .background(.bar)
+                .background(Color(NSColor.windowBackgroundColor))
         }
     }
 }

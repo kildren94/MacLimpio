@@ -7,7 +7,7 @@ struct AppsView: View {
         VStack(spacing: 0) {
             SectionHeader(title: "Aplicaciones",
                           subtitle: "Desinstala apps por completo, junto con sus preferencias, cachés y servicios.",
-                          icon: "square.grid.2x2", tint: .teal) {
+                          icon: "square.grid.2x2", tint: .appTeal) {
                 if model.loaded {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("\(model.apps.count) apps").font(.headline)
@@ -24,14 +24,14 @@ struct AppsView: View {
 
             if let msg = model.message {
                 HStack {
-                    Image(systemName: "info.circle.fill").foregroundColor(.teal)
+                    Image(systemName: "info.circle.fill").foregroundColor(.appTeal)
                     Text(msg).font(.callout)
                     Spacer()
                     Button { model.message = nil } label: { Image(systemName: "xmark") }
                         .buttonStyle(.borderless)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.teal.opacity(0.1)))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.appTeal.opacity(0.1)))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
             }
@@ -49,7 +49,7 @@ struct AppsView: View {
                 }
             }
         }
-        .task {
+        .taskCompat {
             if !model.loaded { await model.load() }
         }
     }
@@ -75,7 +75,7 @@ struct AppsView: View {
                         .tag(app.url)
                 }
             }
-            .listStyle(.inset(alternatesRowBackgrounds: false))
+            .insetList(alternating: false)
             .onChange(of: model.selectedID) { _ in model.loadRelated() }
         }
     }
@@ -94,7 +94,7 @@ private struct AppRow: View {
             }
             Spacer()
             if let s = size {
-                Text(Fmt.bytes(s)).font(.callout).monospacedDigit().foregroundColor(.secondary)
+                Text(Fmt.bytes(s)).font(.callout).monoDigits().foregroundColor(.secondary)
             } else {
                 ProgressView().controlSize(.small)
             }
@@ -172,12 +172,12 @@ private struct AppDetailView: View {
                                     Text(f.location).font(.caption2).foregroundColor(.secondary)
                                 }
                                 Spacer()
-                                Text(Fmt.bytes(f.size)).monospacedDigit().foregroundColor(.secondary)
+                                Text(Fmt.bytes(f.size)).monoDigits().foregroundColor(.secondary)
                                 RevealButton(url: f.url)
                             }
                         }
                     }
-                    .listStyle(.inset(alternatesRowBackgrounds: true))
+                    .insetList(alternating: true)
                 }
 
                 ActionBar {
@@ -194,8 +194,7 @@ private struct AppDetailView: View {
                     } label: {
                         Label("Desinstalar", systemImage: "trash")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
+                    .prominentButton(.red)
                     .disabled(app.isProtected || model.loadingRelated)
                 }
             }
@@ -225,7 +224,7 @@ private struct AppDetailView: View {
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundColor(.secondary)
-            Text(value).font(.headline).monospacedDigit()
+            Text(value).font(.headline).monoDigits()
         }
     }
 }

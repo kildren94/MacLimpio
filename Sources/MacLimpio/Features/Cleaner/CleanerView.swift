@@ -45,7 +45,7 @@ struct CleanerView: View {
                         CategoryRow(model: model, result: r)
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: false))
+                .insetList(alternating: false)
             }
 
             ActionBar {
@@ -62,17 +62,17 @@ struct CleanerView: View {
                 } label: {
                     Label("Limpiar", systemImage: "trash")
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 .disabled(model.selected.isEmpty || model.isScanning || model.isCleaning)
             }
         }
-        .alert("¿Limpiar \(Fmt.bytes(model.selectedSize))?", isPresented: $confirm) {
-            Button("Limpiar", role: .destructive) { Task { await model.clean() } }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text(model.moveToTrash
-                 ? "Los elementos se moverán a la Papelera (los de la Papelera se borran definitivamente). Te recomendamos cerrar las demás apps antes."
-                 : "Los elementos se borrarán definitivamente. Te recomendamos cerrar las demás apps antes.")
+        .alert(isPresented: $confirm) {
+            Alert(title: Text("¿Limpiar \(Fmt.bytes(model.selectedSize))?"),
+                  message: Text(model.moveToTrash
+                           ? "Los elementos se moverán a la Papelera (los de la Papelera se borran definitivamente). Te recomendamos cerrar las demás apps antes."
+                           : "Los elementos se borrarán definitivamente. Te recomendamos cerrar las demás apps antes."),
+                  primaryButton: .destructive(Text("Limpiar")) { Task { await model.clean() } },
+                  secondaryButton: .cancel(Text("Cancelar")))
         }
     }
 }
@@ -104,7 +104,7 @@ private struct CategoryRow: View {
                             .lineLimit(1).truncationMode(.middle)
                     }
                     Spacer()
-                    Text(Fmt.bytes(e.size)).monospacedDigit().foregroundColor(.secondary)
+                    Text(Fmt.bytes(e.size)).monoDigits().foregroundColor(.secondary)
                     RevealButton(url: e.url)
                 }
                 .padding(.leading, 4)
@@ -129,7 +129,7 @@ private struct CategoryRow: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(Fmt.bytes(result.total)).font(.headline).monospacedDigit()
+                    Text(Fmt.bytes(result.total)).font(.headline).monoDigits()
                     Text("\(result.entries.count) elementos").font(.caption).foregroundColor(.secondary)
                 }
             }

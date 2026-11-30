@@ -41,8 +41,8 @@ struct MenuBarView: View {
                         ProcessIcon(group: g, size: 16)
                         Text(g.name).lineLimit(1)
                         Spacer()
-                        Text(Fmt.bytes(g.memBytes)).font(.caption).monospacedDigit().foregroundColor(.secondary)
-                        Text(String(format: "%.0f %%", g.cpu)).font(.caption).monospacedDigit()
+                        Text(Fmt.bytes(g.memBytes)).font(.caption).monoDigits().foregroundColor(.secondary)
+                        Text(String(format: "%.0f %%", g.cpu)).font(.caption).monoDigits()
                             .foregroundColor(.secondary).frame(width: 42, alignment: .trailing)
                     }
                 }
@@ -91,7 +91,7 @@ struct MenuBarView: View {
                     Label("Limpiar \(Fmt.bytes(cleaner.selectedSize))", systemImage: "trash")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
                 Text("Cachés, registros y temporales seleccionados en la sección Limpieza.")
                     .font(.caption2).foregroundColor(.secondary)
             } else {
@@ -113,7 +113,7 @@ struct MenuBarView: View {
             HStack {
                 Label(title, systemImage: icon).font(.callout)
                 Spacer()
-                Text(value).font(.caption).monospacedDigit().foregroundColor(.secondary)
+                Text(value).font(.caption).monoDigits().foregroundColor(.secondary)
             }
             UsageBar(fraction: fraction)
         }

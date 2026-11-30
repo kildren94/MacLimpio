@@ -31,7 +31,9 @@ jobs:
           cp Support/Info.plist "$APP/Contents/Info.plist"
           cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
           printf "APPL????" > "$APP/Contents/PkgInfo"
+          bash Support/embed-swift-runtime.sh "$APP"
           codesign --force --deep --sign - "$APP"
+          otool -L "$APP/Contents/MacOS/MacLimpio" | grep -i swift || true
           lipo -info "$APP/Contents/MacOS/MacLimpio"
 
       - name: Crear instalador .dmg
@@ -56,4 +58,4 @@ jobs:
           TAG="v${VERSION}-build${{ github.run_number }}"
           gh release create "$TAG" MacLimpio.dmg \
             --title "MacLimpio ${VERSION} (compilación ${{ github.run_number }})" \
-            --notes "Descarga **MacLimpio.dmg**, ábrelo y arrastra MacLimpio a Aplicaciones. La primera vez: clic derecho sobre la app › Abrir. Requiere macOS 12 Monterey o superior (Intel o Apple Silicon)."
+            --notes "Descarga **MacLimpio.dmg**, ábrelo y arrastra MacLimpio a Aplicaciones. La primera vez: clic derecho sobre la app › Abrir. Requiere macOS 11 Big Sur o superior (Intel o Apple Silicon)."

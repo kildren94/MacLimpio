@@ -63,7 +63,7 @@ struct BatteryView: View {
                                message: "No se encontró información de batería (por ejemplo, en un iMac o Mac mini).")
             }
         }
-        .task { if !model.loaded { await model.load() } }
+        .taskCompat { if !model.loaded { await model.load() } }
     }
 
     private func healthText(_ b: BatteryInfo) -> String {
@@ -88,12 +88,12 @@ struct BatteryView: View {
     private func stat(_ title: String, _ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundColor(.secondary)
-            Text(value).font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(value).font(.system(size: 22, weight: .semibold, design: .rounded)).monoDigits()
             Text(caption).font(.caption).foregroundColor(.secondary).lineLimit(2)
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(nsColor: .controlBackgroundColor)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.secondary.opacity(0.15)))
     }
 

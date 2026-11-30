@@ -12,4 +12,4 @@ CÓMO INSTALAR MACLIMPIO
 3. Recomendado: dale «Acceso total al disco» para que los análisis sean
    completos. La propia app tiene un botón que abre ese ajuste.
 
-Requiere macOS 12 Monterey o superior (Intel o Apple Silicon).
+Requiere macOS 11 Big Sur o superior (Intel o Apple Silicon).

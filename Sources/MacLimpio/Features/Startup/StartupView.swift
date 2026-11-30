@@ -60,7 +60,7 @@ struct StartupView: View {
                         }
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: false))
+                .insetList(alternating: false)
             }
 
             ActionBar {
@@ -70,7 +70,7 @@ struct StartupView: View {
                 Toggle("Mostrar elementos de Apple", isOn: $model.showApple).toggleStyle(.checkbox)
             }
         }
-        .task { if !model.loaded { await model.load() } }
+        .taskCompat { if !model.loaded { await model.load() } }
         .alert(item: $pendingRemoval) { item in
             Alert(title: Text("¿Quitar «\(item.displayName)» de los ítems de inicio?"),
                   message: Text("La app no se borra; simplemente dejará de abrirse sola al iniciar sesión. Puedes volver a agregarla en Preferencias del Sistema › Usuarios y grupos."),

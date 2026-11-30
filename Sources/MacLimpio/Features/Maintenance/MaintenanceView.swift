@@ -7,7 +7,7 @@ struct MaintenanceView: View {
         VStack(spacing: 0) {
             SectionHeader(title: "Mantenimiento",
                           subtitle: "Tareas rápidas que resuelven lentitud y fallos comunes de macOS.",
-                          icon: "wrench.and.screwdriver", tint: .brown) {
+                          icon: "wrench.and.screwdriver", tint: .appBrown) {
                 EmptyView()
             }
             Divider()
@@ -36,9 +36,9 @@ private struct TaskCard: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: task.icon)
                     .font(.system(size: 20))
-                    .foregroundColor(.brown)
+                    .foregroundColor(.appBrown)
                     .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.brown.opacity(0.12)))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Color.appBrown.opacity(0.12)))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(task.title + (task.admin ? "  🔒" : "")).font(.headline)
                     Text(task.detail).font(.caption).foregroundColor(.secondary)
@@ -58,7 +58,7 @@ private struct TaskCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(nsColor: .controlBackgroundColor)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.secondary.opacity(0.15)))
     }
 

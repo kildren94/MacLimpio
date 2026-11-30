@@ -26,6 +26,7 @@ cp "$BIN_DIR/$APP_NAME" "$APP_DIR/Contents/MacOS/$APP_NAME"
 cp Support/Info.plist "$APP_DIR/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP_DIR/Contents/Resources/AppIcon.icns"
 printf "APPL????" > "$APP_DIR/Contents/PkgInfo"
+bash Support/embed-swift-runtime.sh "$APP_DIR"
 
 echo "▶︎ Firmando (ad-hoc, uso local)…"
 codesign --force --deep --sign - "$APP_DIR"

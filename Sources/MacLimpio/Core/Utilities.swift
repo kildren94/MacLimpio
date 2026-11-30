@@ -112,6 +112,13 @@ enum FS {
 // MARK: - Formato
 
 enum Fmt {
+    static func count(_ n: Int) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "es_CL")
+        f.numberStyle = .decimal
+        return f.string(from: NSNumber(value: n)) ?? "\(n)"
+    }
+
     static func bytes(_ n: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
     }

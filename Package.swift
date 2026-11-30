@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "MacLimpio",
     platforms: [
-        .macOS(.v12)
+        .macOS(.v11)
     ],
     targets: [
         .executableTarget(

@@ -8,7 +8,7 @@ struct DiskMapView: View {
         VStack(spacing: 0) {
             SectionHeader(title: "Mapa del disco",
                           subtitle: "Descubre qué carpetas ocupan más espacio. Haz clic en un anillo para entrar.",
-                          icon: "chart.pie", tint: .indigo) {
+                          icon: "chart.pie", tint: .appIndigo) {
                 if model.isScanning {
                     Button("Detener") { model.cancel() }
                 } else {
@@ -25,13 +25,13 @@ struct DiskMapView: View {
 
             if let msg = model.message {
                 HStack {
-                    Image(systemName: "info.circle.fill").foregroundColor(.indigo)
+                    Image(systemName: "info.circle.fill").foregroundColor(.appIndigo)
                     Text(msg).font(.callout)
                     Spacer()
                     Button { model.message = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.indigo.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.appIndigo.opacity(0.08)))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
             }
@@ -41,7 +41,7 @@ struct DiskMapView: View {
             if model.isScanning {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("\(model.scannedFiles.formatted()) archivos analizados").font(.callout).monospacedDigit()
+                    Text("\(Fmt.count(model.scannedFiles)) archivos analizados").font(.callout).monoDigits()
                     Text(model.currentPath).font(.caption).foregroundColor(.secondary)
                         .lineLimit(1).truncationMode(.middle).frame(maxWidth: 500)
                 }
@@ -92,7 +92,7 @@ struct DiskMapView: View {
                 }
             }
             Spacer()
-            Text(Fmt.bytes(current.size)).font(.headline).monospacedDigit()
+            Text(Fmt.bytes(current.size)).font(.headline).monoDigits()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
@@ -117,7 +117,7 @@ struct DiskMapView: View {
                         }
                 }
             }
-            .listStyle(.inset(alternatesRowBackgrounds: false))
+            .insetList(alternating: false)
 
             ActionBar {
                 if let s = model.selected, !s.isAggregate {
@@ -153,7 +153,7 @@ private struct DiskNodeRow: View {
                     .foregroundColor(node.isAggregate ? .secondary : .primary)
                 UsageBar(fraction: parentSize > 0 ? Double(node.size) / Double(parentSize) : 0, height: 4)
             }
-            Text(Fmt.bytes(node.size)).font(.callout).monospacedDigit().foregroundColor(.secondary)
+            Text(Fmt.bytes(node.size)).font(.callout).monoDigits().foregroundColor(.secondary)
                 .frame(width: 76, alignment: .trailing)
             if node.canOpen {
                 Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
@@ -203,7 +203,7 @@ private struct SunburstView: View {
                     let shape = ArcShape(start: seg.start, end: seg.end, inner: inner, outer: inner + ring - 1)
                     shape
                         .fill(color(for: seg))
-                        .overlay(shape.stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 0.8))
+                        .overlay(shape.stroke(Color(NSColor.windowBackgroundColor), lineWidth: 0.8))
                         .opacity(model.hovered == nil || model.hovered === seg.node ? 1 : 0.75)
                         .onHover { inside in
                             if inside { model.hovered = seg.node } else if model.hovered === seg.node { model.hovered = nil }
@@ -221,13 +221,13 @@ private struct SunburstView: View {
     private var centerLabel: some View {
         let shown = model.hovered ?? current
         return ZStack {
-            Circle().fill(Color(nsColor: .controlBackgroundColor))
+            Circle().fill(Color(NSColor.controlBackgroundColor))
             Circle().stroke(Color.secondary.opacity(0.2))
             VStack(spacing: 2) {
                 Text(shown.name)
                     .font(.caption).bold()
                     .lineLimit(2).multilineTextAlignment(.center)
-                Text(Fmt.bytes(shown.size)).font(.callout).monospacedDigit()
+                Text(Fmt.bytes(shown.size)).font(.callout).monoDigits()
                 if model.hovered == nil && current.parent != nil {
                     Text("Clic para subir").font(.caption2).foregroundColor(.secondary)
                 }

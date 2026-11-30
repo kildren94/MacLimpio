@@ -65,9 +65,9 @@ struct ProcessesView: View {
                                onForce: { pendingForce = g })
                 }
             }
-            .listStyle(.inset(alternatesRowBackgrounds: true))
+            .insetList(alternating: true)
         }
-        .task { await model.refresh() }
+        .taskCompat { await model.refresh() }
         .onReceive(timer) { _ in Task { await model.refresh() } }
         .alert(item: $pendingForce) { g in
             Alert(title: Text("¿Forzar el cierre de «\(g.name)»?"),
@@ -82,7 +82,7 @@ struct ProcessesView: View {
             HStack {
                 Text(title).font(.headline)
                 Spacer()
-                Text(value).font(.callout).monospacedDigit().foregroundColor(.secondary)
+                Text(value).font(.callout).monoDigits().foregroundColor(.secondary)
             }
             UsageBar(fraction: fraction, height: 8)
         }
@@ -121,11 +121,11 @@ private struct ProcessRow: View {
             }
             Spacer()
             Text(String(format: "%.1f %%", group.cpu))
-                .monospacedDigit()
+                .monoDigits()
                 .foregroundColor(group.cpu > 80 ? .red : (group.cpu > 30 ? .orange : .secondary))
                 .frame(width: 70, alignment: .trailing)
             Text(Fmt.bytes(group.memBytes))
-                .monospacedDigit()
+                .monoDigits()
                 .foregroundColor(group.memBytes > 2 << 30 ? .orange : .secondary)
                 .frame(width: 90, alignment: .trailing)
             HStack(spacing: 6) {

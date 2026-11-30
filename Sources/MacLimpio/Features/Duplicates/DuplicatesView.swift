@@ -86,7 +86,7 @@ struct DuplicatesView: View {
                         }
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: false))
+                .insetList(alternating: false)
             }
 
             ActionBar {
@@ -101,16 +101,15 @@ struct DuplicatesView: View {
                 } label: {
                     Label("Mover copias a la Papelera", systemImage: "trash")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.pink)
+                .prominentButton(.pink)
                 .disabled(model.selected.isEmpty || model.isScanning)
             }
         }
-        .alert("¿Mover \(model.selected.count) copias a la Papelera?", isPresented: $confirm) {
-            Button("Mover", role: .destructive) { model.trashSelected() }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Se conserva al menos un archivo de cada grupo. Liberarás \(Fmt.bytes(model.selectedSize)) al vaciar la Papelera.")
+        .alert(isPresented: $confirm) {
+            Alert(title: Text("¿Mover \(model.selected.count) copias a la Papelera?"),
+                  message: Text("Se conserva al menos un archivo de cada grupo. Liberarás \(Fmt.bytes(model.selectedSize)) al vaciar la Papelera."),
+                  primaryButton: .destructive(Text("Mover")) { model.trashSelected() },
+                  secondaryButton: .cancel(Text("Cancelar")))
         }
     }
 

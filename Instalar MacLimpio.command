@@ -14,6 +14,19 @@ echo "        Instalador de MacLimpio"
 echo "========================================"
 echo ""
 
+# 0. Compilar requiere macOS 12 o superior (en Big Sur, descarga la app ya lista)
+MAJOR=$(sw_vers -productVersion | cut -d. -f1)
+if [[ "$MAJOR" -lt 12 ]]; then
+    echo "Tu Mac tiene macOS $(sw_vers -productVersion)."
+    echo "Para compilar se necesita macOS 12 o superior, pero la app sí funciona en tu Mac."
+    echo ""
+    echo "👉 Descárgala ya lista desde:"
+    echo "   https://github.com/kildren94/MacLimpio/releases/latest/download/MacLimpio.dmg"
+    open "https://github.com/kildren94/MacLimpio/releases/latest/download/MacLimpio.dmg"
+    pausa
+    exit 0
+fi
+
 # 1. Herramientas de desarrollo de Apple (incluyen el compilador de Swift)
 if ! xcode-select -p >/dev/null 2>&1; then
     echo "Paso 1 de 2: falta instalar las «Herramientas de línea de comandos» de Apple."

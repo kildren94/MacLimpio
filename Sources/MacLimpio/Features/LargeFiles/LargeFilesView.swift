@@ -62,7 +62,7 @@ struct LargeFilesView: View {
             Divider()
 
             if model.isScanning {
-                ScanningView(text: "Revisando archivos… \(model.scanned.formatted()) elementos")
+                ScanningView(text: "Revisando archivos… \(Fmt.count(model.scanned)) elementos")
             } else if !model.hasScanned {
                 EmptyStateView(icon: "doc.richtext",
                                title: "Busca archivos pesados",
@@ -76,7 +76,7 @@ struct LargeFilesView: View {
                         LargeFileRow(file: f, selected: model.selected.contains(f.url)) { model.toggle(f) }
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                .insetList(alternating: true)
             }
 
             ActionBar {
@@ -94,16 +94,15 @@ struct LargeFilesView: View {
                 } label: {
                     Label("Mover a la Papelera", systemImage: "trash")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
+                .prominentButton(.orange)
                 .disabled(model.selected.isEmpty)
             }
         }
-        .alert("¿Mover \(model.selected.count) archivo(s) a la Papelera?", isPresented: $confirm) {
-            Button("Mover", role: .destructive) { model.trashSelected() }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Liberarás \(Fmt.bytes(model.selectedSize)) al vaciar la Papelera. Revisa que no sean bibliotecas o proyectos que aún usas.")
+        .alert(isPresented: $confirm) {
+            Alert(title: Text("¿Mover \(model.selected.count) archivo(s) a la Papelera?"),
+                  message: Text("Liberarás \(Fmt.bytes(model.selectedSize)) al vaciar la Papelera. Revisa que no sean bibliotecas o proyectos que aún usas."),
+                  primaryButton: .destructive(Text("Mover")) { model.trashSelected() },
+                  secondaryButton: .cancel(Text("Cancelar")))
         }
     }
 }
@@ -126,7 +125,7 @@ private struct LargeFileRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Fmt.bytes(file.size)).font(.callout).monospacedDigit()
+                Text(Fmt.bytes(file.size)).font(.callout).monoDigits()
                 Text("Usado \(Fmt.relative(file.lastUsed).lowercased())")
                     .font(.caption2).foregroundColor(.secondary)
             }

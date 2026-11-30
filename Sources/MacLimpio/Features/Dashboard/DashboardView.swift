@@ -34,7 +34,7 @@ struct DashboardView: View {
                         Label(busy ? "Analizando…" : "Análisis completo", systemImage: "bolt.fill")
                             .padding(.horizontal, 8).padding(.vertical, 4)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
                     .controlSize(.large)
                     .disabled(busy)
                 }
@@ -52,7 +52,7 @@ struct DashboardView: View {
                          value: leftovers.hasScanned ? "\(leftovers.items.count)" : "—",
                          caption: leftovers.isScanning ? "Analizando…"
                             : (leftovers.hasScanned ? "restos de apps (\(Fmt.bytes(leftovers.totalSize)))" : "Sin analizar"))
-                    card(item: .apps, color: .teal,
+                    card(item: .apps, color: .appTeal,
                          value: apps.loaded ? "\(apps.apps.count)" : "—",
                          caption: apps.loaded ? "apps instaladas · \(Fmt.bytes(apps.totalAppsSize))" : "Abre la sección para cargarlas")
                     card(item: .seguridad, color: securityColor,
@@ -105,7 +105,7 @@ struct DashboardView: View {
                 Label("Disco de arranque", systemImage: "internaldrive").font(.headline)
                 Spacer()
                 Text("\(Fmt.bytes(disk.available)) libres de \(Fmt.bytes(disk.total))")
-                    .foregroundColor(.secondary).monospacedDigit()
+                    .foregroundColor(.secondary).monoDigits()
                 Button { monitor.update() } label: { Image(systemName: "arrow.clockwise") }
                     .buttonStyle(.borderless)
                     .help("Actualizar")
@@ -114,7 +114,7 @@ struct DashboardView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.secondary.opacity(0.15))
                     Capsule()
-                        .fill(LinearGradient(colors: diskColors, startPoint: .leading, endPoint: .trailing))
+                        .fill(LinearGradient(gradient: Gradient(colors: diskColors), startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(8, geo.size.width * disk.usedFraction))
                 }
             }
@@ -123,12 +123,12 @@ struct DashboardView: View {
                 .font(.caption).foregroundColor(.secondary)
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(nsColor: .controlBackgroundColor)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.secondary.opacity(0.15)))
     }
 
     private var diskColors: [Color] {
-        disk.usedFraction > 0.9 ? [.orange, .red] : (disk.usedFraction > 0.75 ? [.yellow, .orange] : [.teal, .blue])
+        disk.usedFraction > 0.9 ? [.orange, .red] : (disk.usedFraction > 0.75 ? [.yellow, .orange] : [.appTeal, .blue])
     }
 
     private func card(item: SidebarItem, color: Color, value: String, caption: String) -> some View {
@@ -143,7 +143,7 @@ struct DashboardView: View {
                 .frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title).font(.headline)
-                    Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(value).font(.system(size: 26, weight: .bold, design: .rounded)).monoDigits()
                     Text(caption).font(.caption).foregroundColor(.secondary).lineLimit(2)
                 }
                 Spacer()
@@ -151,7 +151,7 @@ struct DashboardView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(nsColor: .controlBackgroundColor)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(NSColor.controlBackgroundColor)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.secondary.opacity(0.15)))
             .contentShape(Rectangle())
         }

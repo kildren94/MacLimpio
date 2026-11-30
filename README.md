@@ -1,6 +1,6 @@
 # MacLimpio
 
-Limpieza, desinstalación, rendimiento y seguridad para macOS en una sola app (SwiftUI, macOS 12+).
+Limpieza, desinstalación, rendimiento y seguridad para macOS en una sola app (SwiftUI, macOS 11 Big Sur o superior).
 
 ## ⬇️ Descargar
 

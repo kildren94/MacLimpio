@@ -82,13 +82,13 @@ struct LeftoversView: View {
                                     .lineLimit(1).truncationMode(.middle)
                             }
                             Spacer()
-                            Text(Fmt.bytes(item.size)).monospacedDigit().foregroundColor(.secondary)
+                            Text(Fmt.bytes(item.size)).monoDigits().foregroundColor(.secondary)
                             RevealButton(url: item.url)
                         }
                         .padding(.vertical, 2)
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                .insetList(alternating: true)
             }
 
             ActionBar {
@@ -104,16 +104,15 @@ struct LeftoversView: View {
                 } label: {
                     Label("Mover a la Papelera", systemImage: "trash")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.purple)
+                .prominentButton(.purple)
                 .disabled(model.selected.isEmpty || model.isScanning)
             }
         }
-        .alert("¿Mover \(model.selected.count) elementos a la Papelera?", isPresented: $confirm) {
-            Button("Mover", role: .destructive) { model.removeSelected() }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Revisa los marcados como «Revisar»: podrían pertenecer a un componente de otra app del mismo desarrollador.")
+        .alert(isPresented: $confirm) {
+            Alert(title: Text("¿Mover \(model.selected.count) elementos a la Papelera?"),
+                  message: Text("Revisa los marcados como «Revisar»: podrían pertenecer a un componente de otra app del mismo desarrollador."),
+                  primaryButton: .destructive(Text("Mover")) { model.removeSelected() },
+                  secondaryButton: .cancel(Text("Cancelar")))
         }
     }
 }

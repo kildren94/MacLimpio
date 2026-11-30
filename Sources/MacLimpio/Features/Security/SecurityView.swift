@@ -55,8 +55,7 @@ struct SecurityView: View {
                 } label: {
                     Label(model.lastScan == nil ? "Analizar" : "Analizar de nuevo", systemImage: "lock.shield.fill")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .prominentButton(.red)
                 .disabled(model.isScanning)
             }
 
@@ -103,7 +102,7 @@ struct SecurityView: View {
                             }
                         }
                     }
-                    .listStyle(.inset(alternatesRowBackgrounds: false))
+                    .insetList(alternating: false)
                 }
             }
         }
