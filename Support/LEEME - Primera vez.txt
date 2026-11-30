@@ -1,0 +1,15 @@
+CÓMO INSTALAR MACLIMPIO
+
+1. Arrastra el ícono de MacLimpio sobre la carpeta «Aplicaciones».
+
+2. La primera vez que la abras: ve a Aplicaciones, haz CLIC DERECHO sobre
+   MacLimpio y elige «Abrir». Cuando macOS avise que es de un desarrollador
+   no identificado, pulsa «Abrir» otra vez. Después se abre normal.
+
+   (En macOS 15 Sequoia o posterior: si no aparece el botón «Abrir», ve a
+   Ajustes del Sistema › Privacidad y seguridad y pulsa «Abrir igualmente».)
+
+3. Recomendado: dale «Acceso total al disco» para que los análisis sean
+   completos. La propia app tiene un botón que abre ese ajuste.
+
+Requiere macOS 12 Monterey o superior (Intel o Apple Silicon).

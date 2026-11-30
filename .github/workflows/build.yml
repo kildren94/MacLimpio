@@ -1,0 +1,59 @@
+name: Compilar MacLimpio
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Versión de Swift
+        run: swift --version
+
+      - name: Compilar (universal Intel + Apple Silicon)
+        run: |
+          swift build -c release --arch arm64 --arch x86_64
+          echo "BIN_DIR=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)" >> "$GITHUB_ENV"
+
+      - name: Armar MacLimpio.app
+        run: |
+          APP="build/MacLimpio.app"
+          rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "$BIN_DIR/MacLimpio" "$APP/Contents/MacOS/MacLimpio"
+          cp Support/Info.plist "$APP/Contents/Info.plist"
+          cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+          printf "APPL????" > "$APP/Contents/PkgInfo"
+          codesign --force --deep --sign - "$APP"
+          lipo -info "$APP/Contents/MacOS/MacLimpio"
+
+      - name: Crear instalador .dmg
+        run: |
+          mkdir -p dmg
+          cp -R build/MacLimpio.app dmg/
+          ln -s /Applications dmg/Aplicaciones
+          cp "Support/LEEME - Primera vez.txt" dmg/
+          hdiutil create -volname "MacLimpio" -srcfolder dmg -ov -format UDZO MacLimpio.dmg
+
+      - name: Guardar el .dmg como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacLimpio
+          path: MacLimpio.dmg
+
+      - name: Publicar versión descargable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/Info.plist)
+          TAG="v${VERSION}-build${{ github.run_number }}"
+          gh release create "$TAG" MacLimpio.dmg \
+            --title "MacLimpio ${VERSION} (compilación ${{ github.run_number }})" \
+            --notes "Descarga **MacLimpio.dmg**, ábrelo y arrastra MacLimpio a Aplicaciones. La primera vez: clic derecho sobre la app › Abrir. Requiere macOS 12 Monterey o superior (Intel o Apple Silicon)."
