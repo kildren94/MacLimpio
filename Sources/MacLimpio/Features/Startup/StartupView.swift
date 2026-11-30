@@ -123,7 +123,8 @@ private struct StartupRow: View {
                 Toggle("", isOn: Binding(get: { item.enabled }, set: { onChange($0) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
-                    .disabled(busy)
+                    .disabled(busy || item.isApple)
+                    .help(item.isApple ? "Componente de macOS: no conviene desactivarlo" : "")
             }
         }
         .padding(.vertical, 3)

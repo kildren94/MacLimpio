@@ -68,7 +68,7 @@ enum AppsEngine {
 @MainActor
 final class AppsModel: ObservableObject {
     enum SortOrder: String, CaseIterable, Identifiable {
-        case name = "Nombre", size = "Tamaño", lastUsed = "Último uso"
+        case name = "Nombre", size = "Tamaño", lastUsed = "Menos usadas"
         var id: String { rawValue }
     }
 
@@ -166,18 +166,30 @@ final class AppsModel: ObservableObject {
         NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in }
     }
 
+    /// MacLimpio no se ofrece a desinstalarse a sí misma mientras está abierta.
+    func isSelf(_ app: InstalledApp) -> Bool {
+        app.url.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL
+            || (app.bundleID != nil && app.bundleID == Bundle.main.bundleIdentifier)
+    }
+
     /// Desinstala (removeApp = true) o restablece (solo borra los datos relacionados).
     func remove(_ app: InstalledApp, removeApp: Bool) {
+        guard !isSelf(app) else { return }
+        let chosen = related.filter { relatedSelected.contains($0.url) }
         let running = runningInstances(app)
         running.forEach { $0.terminate() }
-        let delay: Double = running.isEmpty ? 0 : 1.5
+        let delay: Double = running.isEmpty ? 0 : 2
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            Task { @MainActor in self.performRemove(app, removeApp: removeApp) }
+            Task { @MainActor in self.performRemove(app, chosen: chosen, removeApp: removeApp) }
         }
     }
 
-    private func performRemove(_ app: InstalledApp, removeApp: Bool) {
-        let chosen = related.filter { relatedSelected.contains($0.url) }
+    private func performRemove(_ app: InstalledApp, chosen: [RelatedFile], removeApp: Bool) {
+        // Si la app no se cerró (p. ej. tiene documentos sin guardar), no se toca nada.
+        if runningInstances(app).contains(where: { !$0.isTerminated }) {
+            message = "\(app.name) sigue abierta (quizá tiene documentos sin guardar). Ciérrala y vuelve a intentarlo."
+            return
+        }
         var urls = chosen.map(\.url)
         if removeApp { urls.insert(app.url, at: 0) }
         let freed = chosen.reduce(0) { $0 + $1.size } + (removeApp ? (sizes[app.url] ?? 0) : 0)
@@ -200,6 +212,9 @@ final class AppsModel: ObservableObject {
                 if let e = error { m += " \(e.localizedDescription)" }
                 m += " Los restantes pueden requerir permisos de administrador o «Acceso total al disco»."
                 self.message = m
+            }
+            if chosen.contains(where: { $0.system && $0.url.path.contains("/LaunchDaemons/") }) {
+                self.message = (self.message ?? "") + " Reinicia el Mac para detener sus servicios en segundo plano."
             }
             if removeApp && appGone {
                 self.apps.removeAll { $0.url == app.url }

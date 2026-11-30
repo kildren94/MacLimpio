@@ -183,8 +183,15 @@ final class DiskMapModel: ObservableObject {
         if let p = current?.parent { current = p; hovered = nil; selected = nil }
     }
 
+    func canTrash(_ node: DiskNode) -> Bool {
+        !node.isAggregate && node.parent != nil && !FS.isProtectedLocation(node.url)
+    }
+
     func trash(_ node: DiskNode) {
-        guard !node.isAggregate, let parent = node.parent else { return }
+        guard canTrash(node), let parent = node.parent else {
+            message = "«\(node.name)» es una carpeta del sistema o de tu usuario: MacLimpio no la borra."
+            return
+        }
         FS.recycle([node.url]) { [weak self] trashed, error in
             guard let self = self else { return }
             if trashed.isEmpty {

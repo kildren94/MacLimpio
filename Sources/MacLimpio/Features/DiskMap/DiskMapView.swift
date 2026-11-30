@@ -111,8 +111,10 @@ struct DiskMapView: View {
                             if n.canOpen { Button("Abrir") { model.open(n) } }
                             if !n.isAggregate {
                                 Button("Mostrar en el Finder") { FS.reveal([n.url]) }
-                                Divider()
-                                Button("Mover a la Papelera…") { confirmTrash = n }
+                                if model.canTrash(n) {
+                                    Divider()
+                                    Button("Mover a la Papelera…") { confirmTrash = n }
+                                }
                             }
                         }
                 }
@@ -126,6 +128,8 @@ struct DiskMapView: View {
                     Button { FS.reveal([s.url]) } label: { Image(systemName: "magnifyingglass") }
                         .help("Mostrar en el Finder")
                     Button("Mover a la Papelera") { confirmTrash = s }
+                        .disabled(!model.canTrash(s))
+                        .help(model.canTrash(s) ? "" : "Carpeta del sistema o de tu usuario: no se puede borrar desde aquí")
                 } else {
                     Text("Doble clic para entrar en una carpeta · clic derecho para más opciones")
                         .font(.caption).foregroundColor(.secondary)

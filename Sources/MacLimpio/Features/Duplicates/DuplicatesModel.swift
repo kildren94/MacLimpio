@@ -21,7 +21,8 @@ enum DuplicatesEngine {
 
     static func scan(root: URL, minSize: Int64, includeLibrary: Bool,
                      progress: @escaping (String, Double) -> Void) -> [DuplicateGroup] {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .creationDateKey, .fileResourceIdentifierKey]
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .totalFileAllocatedSizeKey,
+                                      .fileAllocatedSizeKey, .creationDateKey, .fileResourceIdentifierKey]
         guard let en = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys,
                                                       options: [.skipsPackageDescendants],
                                                       errorHandler: { _, _ in true }) else { return [] }
@@ -42,6 +43,8 @@ enum DuplicatesEngine {
             guard let v = try? url.resourceValues(forKeys: Set(keys)),
                   v.isRegularFile == true, v.isSymbolicLink != true,
                   let size = v.fileSize, Int64(size) >= minSize else { continue }
+            // Solo en iCloud/Dropbox/OneDrive: leerlo lo descargaría y no ocupa espacio local.
+            if (v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0) == 0 { continue }
             // Enlaces duros apuntan al mismo archivo: no son duplicados reales.
             if let rid = v.fileResourceIdentifier {
                 let key = "\(rid)"
@@ -90,7 +93,7 @@ enum DuplicatesEngine {
     private static func headHash(_ url: URL) -> String? {
         guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? h.close() }
-        let data = h.readData(ofLength: 64 * 1024)
+        guard let data = FS.read(h, upTo: 64 * 1024) else { return nil }
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 }

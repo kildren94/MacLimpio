@@ -14,6 +14,8 @@ struct ProcessGroup: Identifiable {
     let id: String
     let name: String
     let appURL: URL?
+    /// Ruta de la app o del ejecutable.
+    let path: String
     var pids: [Int32]
     var cpu: Double
     var memBytes: Int64
@@ -21,6 +23,16 @@ struct ProcessGroup: Identifiable {
     var isOwn: Bool { uid == getuid() }
     /// MacLimpio no se ofrece a cerrarse a sí misma.
     var isSelf: Bool { pids.contains(ProcessInfo.processInfo.processIdentifier) }
+
+    /// Procesos internos de macOS que corren con tu usuario (loginwindow, launchd, cfprefsd…).
+    /// Cerrarlos puede cerrar tu sesión o dejar el sistema inestable, así que no se ofrecen.
+    /// Las apps de Apple de /System/Applications (Mail, Notas…) sí se pueden cerrar.
+    var isSystemCritical: Bool {
+        if path.hasPrefix("/System/Applications/") { return false }
+        return ["/System/", "/usr/", "/bin/", "/sbin/", "/Library/Apple/"].contains { path.hasPrefix($0) }
+    }
+
+    var canQuit: Bool { isOwn && !isSelf && !isSystemCritical }
 
     var user: String {
         if uid == getuid() { return NSUserName() }
@@ -64,7 +76,7 @@ enum ProcessEngine {
                 g.memBytes += e.memBytes
                 dict[key] = g
             } else {
-                dict[key] = ProcessGroup(id: key, name: name, appURL: app, pids: [e.pid],
+                dict[key] = ProcessGroup(id: key, name: name, appURL: app, path: app?.path ?? e.path, pids: [e.pid],
                                          cpu: e.cpu, memBytes: e.memBytes, uid: e.uid)
             }
         }
@@ -107,6 +119,7 @@ final class ProcessesModel: ObservableObject {
 
     /// Cierra la app de forma ordenada (como ⌘Q). force = forzar salida.
     func quit(_ g: ProcessGroup, force: Bool) {
+        guard g.canQuit else { return }
         let me = ProcessInfo.processInfo.processIdentifier
         let pids = g.pids.filter { $0 != me && $0 > 1 }
         var handled = false

@@ -65,8 +65,8 @@ enum CleanerEngine {
                       detail: "npm y Gradle. Se descargan de nuevo cuando hagan falta.",
                       icon: "shippingbox", roots: ["~/.npm/_cacache", "~/.gradle/caches"], defaultOn: false),
         CleanCategory(id: "partial", name: "Descargas incompletas",
-                      detail: "Descargas a medias de Chrome, Safari y Firefox en tu carpeta Descargas.",
-                      icon: "arrow.down.circle", roots: ["~/Downloads"],
+                      detail: "Descargas a medias de Chrome, Safari y Firefox de hace más de un día (las que están en curso no se tocan).",
+                      icon: "arrow.down.circle", roots: ["~/Downloads"], minAgeDays: 1,
                       extensions: ["crdownload", "part", "download", "partial"]),
         CleanCategory(id: "trash", name: "Papelera",
                       detail: "Elementos que ya están en la Papelera. Se borran definitivamente.",
@@ -88,7 +88,8 @@ enum CleanerEngine {
             for child in children {
                 if child.lastPathComponent == ".DS_Store" || child.lastPathComponent == ".localized" { continue }
                 if let exts = cat.extensions, !exts.contains(child.pathExtension.lowercased()) { continue }
-                if cat.minAgeDays > 0, let d = FS.modificationDate(child), d > cutoff { continue }
+                if cat.id == "tmp" && child.lastPathComponent.hasPrefix("com.apple.") { continue }
+                if cat.minAgeDays > 0, newestModification(child, since: cutoff) { continue }
                 let size = FS.size(of: child)
                 if size > 0 || cat.extensions != nil || cat.alwaysDelete {
                     entries.append(CleanEntry(url: child, size: size))
@@ -97,6 +98,22 @@ enum CleanerEngine {
         }
         entries.sort { $0.size > $1.size }
         return CategoryResult(category: cat, entries: entries, inaccessible: inaccessible)
+    }
+
+    /// ¿El elemento (o algo dentro de él) se modificó después de `cutoff`?
+    /// Una carpeta antigua puede contener archivos que un programa sigue usando.
+    private static func newestModification(_ url: URL, since cutoff: Date) -> Bool {
+        if let d = FS.modificationDate(url), d > cutoff { return true }
+        guard FS.isDirectory(url),
+              let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.contentModificationDateKey],
+                                                      options: [], errorHandler: { _, _ in true }) else { return false }
+        var checked = 0
+        for case let f as URL in en {
+            checked += 1
+            if checked > 5_000 { return true }   // carpeta enorme: mejor no tocarla
+            if let d = FS.modificationDate(f), d > cutoff { return true }
+        }
+        return false
     }
 }
 

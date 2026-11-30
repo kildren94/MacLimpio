@@ -9,8 +9,10 @@ struct SignInfo {
     var authority: String?
     var teamID: String?
 
-    /// Firmado por Apple como parte del sistema.
-    var isAppleSystem: Bool { authority == "Software Signing" }
+    /// Firmado por Apple (sistema o apps de Apple de la App Store).
+    var isAppleSystem: Bool {
+        authority == "Software Signing" || authority == "Apple Mac OS Application Signing"
+    }
 
     var summary: String {
         if !signed { return "Sin firma" }
@@ -51,6 +53,8 @@ enum CodeSign {
         let source: String?
         let revoked: Bool
         let raw: String
+        /// spctl no llegó a dar un veredicto (tiempo agotado u otro error).
+        let unknown: Bool
     }
 
     static func gatekeeper(_ path: String) -> GatekeeperResult {
@@ -64,7 +68,8 @@ enum CodeSign {
         return GatekeeperResult(accepted: r.status == 0,
                                 source: source,
                                 revoked: lower.contains("revoked") || lower.contains("cert_revoked"),
-                                raw: r.output)
+                                raw: r.output,
+                                unknown: r.status != 0 && !lower.contains("rejected"))
     }
 }
 
@@ -217,7 +222,10 @@ enum SecurityEngine {
                     if !FS.exists(exe) {
                         flag(.low, "El programa ya no existe: probablemente es un resto de una app desinstalada")
                     } else {
-                        let base = exe.lastPathComponent.lowercased()
+                        var base = exe.lastPathComponent.lowercased()
+                        if base == "env", let real = args.dropFirst().first(where: { !$0.hasPrefix("-") && !$0.contains("=") }) {
+                            base = URL(fileURLWithPath: real).lastPathComponent.lowercased()
+                        }
                         if interpreters.contains(base) || base.hasPrefix("python") {
                             let joined = args.joined(separator: " ").lowercased()
                             if suspiciousTokens.contains(where: { joined.contains($0) }) {
@@ -279,6 +287,11 @@ enum SecurityEngine {
         if gk.accepted {
             return Finding(severity: .ok, category: .apps, title: app.name,
                            detail: "Aprobada por Gatekeeper · \(gk.source ?? "firma válida")",
+                           path: app.url, action: .file(app.url))
+        }
+        if gk.unknown && !gk.revoked {
+            return Finding(severity: .info, category: .apps, title: app.name,
+                           detail: "No se pudo verificar con Gatekeeper (tardó demasiado o dio un error).",
                            path: app.url, action: .file(app.url))
         }
         let sig = CodeSign.inspect(app.url.path, verify: false)
@@ -492,7 +505,7 @@ enum SecurityEngine {
             guard !seen.contains(key) else { continue }
             seen.insert(key)
             let size = (try? f.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            guard size > 0, Int64(size) <= maxSize, let h = FS.sha256(f) else { continue }
+            guard size > 0, Int64(size) <= maxSize, !FS.isDataless(f), let h = FS.sha256(f) else { continue }
             if hashes.contains(h) {
                 out.append(Finding(severity: .critical, category: .hashes, title: f.lastPathComponent,
                                    detail: "El archivo coincide con un hash de malware de tu lista de firmas.",

@@ -157,8 +157,8 @@ enum StartupEngine {
             let label = item.label.replacingOccurrences(of: "'", with: "")
             let plist = (item.plist?.path ?? "").replacingOccurrences(of: "'", with: "")
             let cmd = enable
-                ? "/bin/launchctl enable system/'\(label)'; /bin/launchctl bootstrap system '\(plist)' 2>/dev/null; exit 0"
-                : "/bin/launchctl disable system/'\(label)'; /bin/launchctl bootout system/'\(label)' 2>/dev/null; exit 0"
+                ? "/bin/launchctl enable system/'\(label)' && { /bin/launchctl bootstrap system '\(plist)' 2>/dev/null; true; }"
+                : "/bin/launchctl disable system/'\(label)' && { /bin/launchctl bootout system/'\(label)' 2>/dev/null; true; }"
             let r = Admin.run(cmd)
             if Admin.wasCancelled(r) { return "Operación cancelada." }
             return r.status == 0 ? nil : r.output

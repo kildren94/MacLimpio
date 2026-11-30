@@ -184,18 +184,21 @@ private struct AppDetailView: View {
                     if app.isProtected {
                         Label("Las apps del sistema de Apple no se pueden desinstalar.", systemImage: "lock")
                             .font(.caption).foregroundColor(.secondary)
+                    } else if model.isSelf(app) {
+                        Label("Para desinstalar MacLimpio, ciérrala y arrástrala a la Papelera.", systemImage: "info.circle")
+                            .font(.caption).foregroundColor(.secondary)
                     }
                     Spacer()
                     Button("Restablecer app") { pending = .reset }
                         .help("Borra sus datos y preferencias, pero conserva la app")
-                        .disabled(model.relatedSelected.isEmpty || model.loadingRelated)
+                        .disabled(model.relatedSelected.isEmpty || model.loadingRelated || model.isSelf(app))
                     Button {
                         pending = .uninstall
                     } label: {
                         Label("Desinstalar", systemImage: "trash")
                     }
                     .prominentButton(.red)
-                    .disabled(app.isProtected || model.loadingRelated)
+                    .disabled(app.isProtected || model.isSelf(app) || model.loadingRelated)
                 }
             }
             .alert(item: $pending) { p in
