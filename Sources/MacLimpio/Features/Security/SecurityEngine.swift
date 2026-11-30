@@ -107,7 +107,9 @@ enum SecurityEngine {
                                detail: "Las conexiones entrantes no autorizadas se bloquean."))
         } else if fw.contains("disabled") || fw.contains("State = 0") {
             out.append(Finding(severity: .low, category: .protection, title: "Firewall desactivado",
-                               detail: "Recomendado en redes públicas. Actívalo en Ajustes › Seguridad y privacidad › Firewall."))
+                               detail: Permissions.isVenturaOrLater
+                                ? "Recomendado en redes públicas. Actívalo en Ajustes del Sistema › Red › Firewall."
+                                : "Recomendado en redes públicas. Actívalo en Preferencias del Sistema › Seguridad y privacidad › Firewall."))
         }
 
         let xpCandidates = [
@@ -425,7 +427,7 @@ enum SecurityEngine {
                 .filter { $0.contains("profileIdentifier") }
                 .map { $0.components(separatedBy: "profileIdentifier:").last?.trimmingCharacters(in: .whitespaces) ?? "" }
             out.append(Finding(severity: .low, category: .system, title: "Perfiles de configuración instalados",
-                               detail: "Los perfiles pueden cambiar el buscador o el proxy. Si no son de tu trabajo o colegio, revísalos en Ajustes › Perfiles.",
+                               detail: "Los perfiles pueden cambiar el buscador o el proxy. Si no son de tu trabajo o colegio, revísalos en \(Permissions.settingsName) › \(Permissions.isVenturaOrLater ? "Privacidad y seguridad › Perfiles" : "Perfiles").",
                                reasons: ids))
         }
         return out

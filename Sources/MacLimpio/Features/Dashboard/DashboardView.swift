@@ -67,13 +67,15 @@ struct DashboardView: View {
                          caption: "CPU al \(Int(monitor.cpu * 100)) % · \(Fmt.bytes(Int64(monitor.memUsed))) de \(Fmt.bytes(Int64(monitor.memTotal))) en uso")
                 }
 
-                HStack(spacing: 10) {
-                    Text("Atajos:").font(.caption).foregroundColor(.secondary)
-                    ForEach([SidebarItem.mapa, .grandes, .respaldos, .inicio, .mantenimiento, .bateria]) { item in
-                        Button {
-                            navigate(item)
-                        } label: {
-                            Label(item.title, systemImage: item.icon).font(.caption)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        Text("Atajos:").font(.caption).foregroundColor(.secondary)
+                        ForEach([SidebarItem.mapa, .grandes, .respaldos, .inicio, .mantenimiento, .bateria]) { item in
+                            Button {
+                                navigate(item)
+                            } label: {
+                                Label(item.title, systemImage: item.icon).font(.caption)
+                            }
                         }
                     }
                 }

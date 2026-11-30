@@ -73,7 +73,7 @@ struct StartupView: View {
         .taskCompat { if !model.loaded { await model.load() } }
         .alert(item: $pendingRemoval) { item in
             Alert(title: Text("¿Quitar «\(item.displayName)» de los ítems de inicio?"),
-                  message: Text("La app no se borra; simplemente dejará de abrirse sola al iniciar sesión. Puedes volver a agregarla en Preferencias del Sistema › Usuarios y grupos."),
+                  message: Text("La app no se borra; simplemente dejará de abrirse sola al iniciar sesión. Puedes volver a agregarla en \(Permissions.settingsName) › \(Permissions.isVenturaOrLater ? "General › Ítems de inicio" : "Usuarios y grupos › Ítems de inicio")."),
                   primaryButton: .destructive(Text("Quitar")) { model.set(item, enabled: false) },
                   secondaryButton: .cancel(Text("Cancelar")))
         }

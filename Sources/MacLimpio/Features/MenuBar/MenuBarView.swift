@@ -6,6 +6,8 @@ struct MenuBarView: View {
     @ObservedObject var monitor: SystemMonitor
     @ObservedObject var cleaner: CleanerModel
     @ObservedObject var processes: ProcessesModel
+    /// Limpiar desde la barra de menú pide un segundo clic de confirmación.
+    @State private var confirmingClean = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -73,6 +75,7 @@ struct MenuBarView: View {
         }
         .padding(16)
         .frame(width: 330)
+        .onAppear { confirmingClean = false }
     }
 
     @ViewBuilder
@@ -85,13 +88,31 @@ struct MenuBarView: View {
                     Text(cleaner.isCleaning ? "Limpiando…" : cleaner.progressText).font(.caption).lineLimit(1)
                 }
             } else if cleaner.hasScanned && !cleaner.selected.isEmpty {
-                Button {
-                    Task { await cleaner.clean() }
-                } label: {
-                    Label("Limpiar \(Fmt.bytes(cleaner.selectedSize))", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
+                if confirmingClean {
+                    Text(cleaner.moveToTrash
+                         ? "¿Mover \(Fmt.bytes(cleaner.selectedSize)) a la Papelera?"
+                         : "¿Borrar definitivamente \(Fmt.bytes(cleaner.selectedSize))?")
+                        .font(.callout)
+                    HStack {
+                        Button("Cancelar") { confirmingClean = false }
+                        Spacer()
+                        Button {
+                            confirmingClean = false
+                            Task { await cleaner.clean() }
+                        } label: {
+                            Label("Sí, limpiar", systemImage: "trash")
+                        }
+                        .prominentButton(.red)
+                    }
+                } else {
+                    Button {
+                        confirmingClean = true
+                    } label: {
+                        Label("Limpiar \(Fmt.bytes(cleaner.selectedSize))", systemImage: "trash")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .prominentButton()
                 }
-                .prominentButton()
                 Text("Cachés, registros y temporales seleccionados en la sección Limpieza.")
                     .font(.caption2).foregroundColor(.secondary)
             } else {

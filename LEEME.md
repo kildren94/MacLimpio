@@ -90,6 +90,18 @@ Con hashes cargados, el análisis revisa Descargas, Escritorio, `/Users/Shared`,
 - Un hallazgo «Revisar» no significa malware: muchas herramientas legítimas (Homebrew, apps de código abierto) usan firmas ad-hoc o scripts.
 - La detección de residuos usa los identificadores tipo `com.empresa.app`. Los marcados como «Revisar» pertenecen a un desarrollador del que todavía tienes otras apps: revísalos antes de borrarlos.
 - Los elementos del sistema (`/Library/...`) piden tu contraseña al moverlos; los servicios del sistema se detienen del todo al reiniciar.
+- Sin «Acceso total al disco», macOS pedirá permiso la primera vez que la app lea Escritorio, Documentos o Descargas. Con ese permiso no aparecen avisos.
+- En macOS 14 Sonoma o posterior, sin «Acceso total al disco» la app no revisa los contenedores de otras apps (para evitar un aviso por cada app).
+- Como la app no está firmada con una cuenta de desarrollador de Apple, cada versión nueva cuenta como otra app: después de actualizar puede que tengas que volver a darle «Acceso total al disco».
+- En macOS 15 Sequoia o posterior, la primera vez que abras la app ve a **Ajustes del Sistema › Privacidad y seguridad** y pulsa **Abrir igualmente**.
+
+### Protecciones incluidas
+
+- Nada se borra sin confirmación, y lo que se borra va a la Papelera (salvo la propia Papelera y la Limpieza con la opción de Papelera desactivada).
+- No se pueden borrar carpetas del sistema, tu carpeta personal, sus carpetas estándar ni las carpetas principales de la Biblioteca.
+- No se pueden cerrar procesos internos de macOS ni desactivar componentes de inicio de Apple.
+- Las tareas de mantenimiento irreversibles o que interrumpen tu trabajo piden confirmación.
+- Los archivos que solo están en la nube (iCloud, Dropbox, OneDrive) nunca se descargan para analizarlos.
 - Al borrar archivos se mueven a la Papelera: el espacio se libera al vaciarla.
 - Los duplicados que son «clones» de APFS (copias hechas con el Finder en el mismo disco) comparten espacio, así que borrarlos puede liberar menos de lo indicado.
 - El mapa del «Disco completo» omite carpetas que macOS protege incluso con Acceso total al disco, por lo que el total puede ser algo menor que el que muestra «Acerca de este Mac».

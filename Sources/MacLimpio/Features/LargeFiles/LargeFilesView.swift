@@ -112,13 +112,21 @@ private struct LargeFileRow: View {
     let selected: Bool
     let toggle: () -> Void
 
+    private var insideLibrary: Bool { file.url.path.hasPrefix(FS.home.path + "/Library/") }
+
     var body: some View {
         HStack(spacing: 10) {
             Toggle("", isOn: Binding(get: { selected }, set: { _ in toggle() }))
                 .toggleStyle(.checkbox).labelsHidden()
             FileIcon(url: file.url, size: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(file.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                HStack(spacing: 6) {
+                    Text(file.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    if insideLibrary {
+                        Pill(text: "Lo usa una app", color: .orange)
+                            .help("Está dentro de tu Biblioteca: probablemente lo necesita alguna app. Bórralo solo si sabes qué es.")
+                    }
+                }
                 Text("\(file.kind) · \(FS.pretty(file.url.deletingLastPathComponent()))")
                     .font(.caption).foregroundColor(.secondary)
                     .lineLimit(1).truncationMode(.middle)

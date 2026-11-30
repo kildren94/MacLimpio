@@ -93,7 +93,7 @@ enum StartupEngine {
                 let name = app.map { $0.deletingPathExtension().lastPathComponent }
                     ?? program.map { URL(fileURLWithPath: $0).lastPathComponent }
                     ?? label
-                out.append(StartupItem(id: kind.rawValue + "|" + label, label: label, displayName: name, kind: kind,
+                out.append(StartupItem(id: kind.rawValue + "|" + plist.path, label: label, displayName: name, kind: kind,
                                        plist: plist, program: program, appURL: app,
                                        enabled: enabled, running: running.contains(label)))
             }
@@ -116,7 +116,7 @@ enum StartupEngine {
         let r = Shell.run("/usr/bin/osascript", ["-e", script], timeout: 20)
         guard r.status == 0 else {
             if r.output.contains("-1743") || r.output.lowercased().contains("not authorized") {
-                return ([], "MacLimpio no tiene permiso para leer los ítems de inicio. Actívalo en Preferencias del Sistema › Seguridad y privacidad › Automatización.")
+                return ([], "MacLimpio no tiene permiso para leer los ítems de inicio. Actívalo en \(Permissions.privacyPath) › Automatización.")
             }
             return ([], nil)
         }

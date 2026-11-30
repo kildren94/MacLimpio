@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MaintenanceView: View {
     @ObservedObject var model: MaintenanceModel
+    @State private var pending: MaintenanceTask?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,7 +15,9 @@ struct MaintenanceView: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 14)], spacing: 14) {
                     ForEach(model.tasks) { t in
-                        TaskCard(task: t, state: model.state(t)) { model.run(t) }
+                        TaskCard(task: t, state: model.state(t)) {
+                            if t.confirm != nil { pending = t } else { model.run(t) }
+                        }
                     }
                 }
                 .padding(20)
@@ -22,6 +25,12 @@ struct MaintenanceView: View {
                     .font(.caption).foregroundColor(.secondary)
                     .padding(.horizontal, 20).padding(.bottom, 20)
             }
+        }
+        .alert(item: $pending) { t in
+            Alert(title: Text("¿\(t.title)?"),
+                  message: Text(t.confirm ?? ""),
+                  primaryButton: .destructive(Text("Ejecutar")) { model.run(t) },
+                  secondaryButton: .cancel(Text("Cancelar")))
         }
     }
 }

@@ -264,10 +264,21 @@ enum Permissions {
         containerFolders.contains { url.path == $0 || url.path.hasPrefix($0 + "/") }
     }
 
+    static var isVenturaOrLater: Bool { ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 13 }
+
+    /// «Ajustes del Sistema» desde macOS 13; «Preferencias del Sistema» antes.
+    static var settingsName: String { isVenturaOrLater ? "Ajustes del Sistema" : "Preferencias del Sistema" }
+
+    /// Ruta del panel de privacidad según la versión de macOS.
+    static var privacyPath: String {
+        isVenturaOrLater ? "\(settingsName) › Privacidad y seguridad" : "\(settingsName) › Seguridad y privacidad › Privacidad"
+    }
+
     static func openFullDiskAccessSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
-            NSWorkspace.shared.open(url)
-        }
+        let modern = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles"
+        let legacy = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
+        if isVenturaOrLater, let url = URL(string: modern), NSWorkspace.shared.open(url) { return }
+        if let url = URL(string: legacy) { NSWorkspace.shared.open(url) }
     }
 }
 
