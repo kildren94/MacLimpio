@@ -79,6 +79,10 @@ enum CleanerEngine {
         let cutoff = Date().addingTimeInterval(-Double(cat.minAgeDays) * 86_400)
         for root in cat.roots {
             let rootURL = FS.url(root)
+            if Permissions.avoidAppContainers && Permissions.isInsideAppContainer(rootURL) {
+                inaccessible = true
+                continue
+            }
             guard FS.exists(rootURL) else { continue }
             guard let children = FS.children(of: rootURL) else { inaccessible = true; continue }
             for child in children {

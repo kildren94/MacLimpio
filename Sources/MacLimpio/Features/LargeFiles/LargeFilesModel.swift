@@ -14,7 +14,8 @@ enum LargeFilesEngine {
     /// Tamaño mínimo que se recolecta; los filtros de la vista trabajan sobre esta lista.
     static let collectMin: Int64 = 50 * 1024 * 1024
 
-    static func scan(root: URL, progress: @escaping (Int) -> Void) -> [LargeFile] {
+    static func scan(root: URL, avoidContainers: Bool, progress: @escaping (Int) -> Void) -> [LargeFile] {
+        let skip = Set([FS.url("~/.Trash").path] + (avoidContainers ? Permissions.containerFolders : []))
         let keys: [URLResourceKey] = [.isRegularFileKey, .isPackageKey, .isSymbolicLinkKey, .totalFileAllocatedSizeKey,
                                       .fileAllocatedSizeKey, .contentAccessDateKey, .contentModificationDateKey,
                                       .localizedTypeDescriptionKey]
@@ -23,12 +24,11 @@ enum LargeFilesEngine {
                                                       errorHandler: { _, _ in true }) else { return [] }
         var out: [LargeFile] = []
         var count = 0
-        let trash = FS.url("~/.Trash").path
         for case let url as URL in en {
             if Task.isCancelled { break }
             count += 1
             if count % 3000 == 0 { progress(count) }
-            if url.path == trash { en.skipDescendants(); continue }
+            if skip.contains(url.path) { en.skipDescendants(); continue }
             guard let v = try? url.resourceValues(forKeys: Set(keys)), v.isSymbolicLink != true else { continue }
             let isPackage = v.isPackage == true
             guard v.isRegularFile == true || isPackage else { continue }
@@ -103,8 +103,9 @@ final class LargeFilesModel: ObservableObject {
         scanned = 0
         message = nil
         let url = root
+        let avoid = Permissions.avoidAppContainers
         let task = Task.detached(priority: .userInitiated) { () -> [LargeFile] in
-            LargeFilesEngine.scan(root: url) { n in
+            LargeFilesEngine.scan(root: url, avoidContainers: avoid) { n in
                 Task { @MainActor [weak self] in self?.scanned = n }
             }
         }

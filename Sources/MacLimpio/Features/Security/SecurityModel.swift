@@ -42,7 +42,9 @@ final class SecurityModel: ObservableObject {
         findings += launch.findings
 
         step("Verificando la firma de cada aplicación (Gatekeeper)…", 0.30)
+        let ownApp = Bundle.main.bundleURL.standardizedFileURL
         let apps = await Task.detached(priority: .userInitiated) { AppCatalog.userApps() }.value
+            .filter { $0.url.standardizedFileURL != ownApp }
         let chunks = apps.chunked(6)
         for (i, chunk) in chunks.enumerated() {
             let results = await withTaskGroup(of: Finding.self, returning: [Finding].self) { group in

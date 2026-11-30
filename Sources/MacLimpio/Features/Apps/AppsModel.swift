@@ -33,8 +33,10 @@ enum AppsEngine {
         ("/Library/PrivilegedHelperTools", "Ayudante con privilegios", false, true)
     ]
 
-    static func relatedFiles(for app: InstalledApp) -> [RelatedFile] {
+    static func relatedFiles(for app: InstalledApp, otherIDs: Set<String>, avoidContainers: Bool) -> [RelatedFile] {
         let id = app.bundleID?.lowercased()
+        // Otras apps cuyo identificador empieza igual (p. ej. com.google.chrome.canary al desinstalar Chrome)
+        let longer = id.map { own in otherIDs.filter { $0 != own && $0.hasPrefix(own + ".") } } ?? []
         let name = app.name.lowercased()
         var out: [RelatedFile] = []
         var seen = Set<String>()
@@ -45,14 +47,18 @@ enum AppsEngine {
                 let norm = AppCatalog.normalize(item.lastPathComponent)
                 var match = false
                 if let id = id, id.count > 4 {
-                    match = norm == id || norm.hasPrefix(id + ".") || raw.contains(id)
+                    match = norm == id || norm.hasPrefix(id + ".")
+                    if match && longer.contains(where: { norm == $0 || norm.hasPrefix($0 + ".") }) {
+                        match = false
+                    }
                 }
                 if !match, loc.byName, name.count >= 4 {
                     match = (raw as NSString).deletingPathExtension == name
                 }
                 guard match, !seen.contains(item.path) else { continue }
                 seen.insert(item.path)
-                out.append(RelatedFile(url: item, location: loc.label, size: FS.size(of: item), system: loc.system))
+                let size = avoidContainers && Permissions.isInsideAppContainer(item) ? 0 : FS.size(of: item)
+                out.append(RelatedFile(url: item, location: loc.label, size: size, system: loc.system))
             }
         }
         return out.sorted { $0.size > $1.size }
@@ -130,8 +136,12 @@ final class AppsModel: ObservableObject {
         relatedSelected = []
         guard let app = selectedApp else { loadingRelated = false; return }
         loadingRelated = true
+        let others = Set(apps.compactMap { $0.bundleID?.lowercased() })
+        let avoid = Permissions.avoidAppContainers
         Task {
-            let files = await Task.detached(priority: .userInitiated) { AppsEngine.relatedFiles(for: app) }.value
+            let files = await Task.detached(priority: .userInitiated) {
+                AppsEngine.relatedFiles(for: app, otherIDs: others, avoidContainers: avoid)
+            }.value
             guard self.selectedID == app.url else { return }
             self.related = files
             self.relatedSelected = Set(files.map(\.url))

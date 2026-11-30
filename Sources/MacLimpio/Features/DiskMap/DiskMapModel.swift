@@ -36,17 +36,18 @@ enum DiskScanner {
     /// Archivos y carpetas por debajo de este tamaño se agrupan en "Otros".
     static let minNodeSize: Int64 = 2 * 1024 * 1024
 
-    static func scan(root: URL, progress: @escaping (Int, String) -> Void) -> DiskNode? {
+    static func scan(root: URL, avoidContainers: Bool, progress: @escaping (Int, String) -> Void) -> DiskNode? {
+        let skip = skipPaths.union(avoidContainers ? Set(Permissions.containerFolders) : [])
         let name = root.path == "/" ? "Disco de arranque" : FileManager.default.displayName(atPath: root.path)
         let node = DiskNode(url: root, name: name, isDirectory: true)
         var count = 0
-        build(node, count: &count, progress: progress)
+        build(node, skip: skip, count: &count, progress: progress)
         return Task.isCancelled ? nil : node
     }
 
     private static let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey]
 
-    private static func build(_ node: DiskNode, count: inout Int, progress: (Int, String) -> Void) {
+    private static func build(_ node: DiskNode, skip: Set<String>, count: inout Int, progress: (Int, String) -> Void) {
         if Task.isCancelled { return }
         guard let items = try? FileManager.default.contentsOfDirectory(at: node.url, includingPropertiesForKeys: keys, options: []) else { return }
         var otherSize: Int64 = 0
@@ -54,10 +55,10 @@ enum DiskScanner {
         for item in items {
             guard let v = try? item.resourceValues(forKeys: Set(keys)), v.isSymbolicLink != true else { continue }
             if v.isDirectory == true {
-                if skipPaths.contains(item.path) { continue }
+                if skip.contains(item.path) { continue }
                 let child = DiskNode(url: item, name: item.lastPathComponent, isDirectory: true)
                 child.parent = node
-                build(child, count: &count, progress: progress)
+                build(child, skip: skip, count: &count, progress: progress)
                 node.size += child.size
                 if child.size >= minNodeSize {
                     node.children.append(child)
@@ -143,8 +144,9 @@ final class DiskMapModel: ObservableObject {
         current = nil
         hovered = nil
         selected = nil
+        let avoid = Permissions.avoidAppContainers
         let task = Task.detached(priority: .userInitiated) { () -> DiskNode? in
-            DiskScanner.scan(root: url) { n, path in
+            DiskScanner.scan(root: url, avoidContainers: avoid) { n, path in
                 Task { @MainActor [weak self] in
                     self?.scannedFiles = n
                     self?.currentPath = path

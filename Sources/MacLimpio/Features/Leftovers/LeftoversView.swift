@@ -63,6 +63,12 @@ struct LeftoversView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
 
+                if model.skippedContainers {
+                    Text("No se revisaron los contenedores de apps: activa «Acceso total al disco» para incluirlos sin que macOS te pida permiso por cada app.")
+                        .font(.caption).foregroundColor(.orange)
+                        .padding(.horizontal, 20).padding(.bottom, 6)
+                }
+
                 List {
                     ForEach(visible) { item in
                         HStack(spacing: 10) {

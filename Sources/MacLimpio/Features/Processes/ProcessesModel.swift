@@ -5,7 +5,7 @@ struct ProcEntry {
     let pid: Int32
     let cpu: Double
     let memBytes: Int64
-    let user: String
+    let uid: UInt32
     let path: String
 }
 
@@ -17,20 +17,29 @@ struct ProcessGroup: Identifiable {
     var pids: [Int32]
     var cpu: Double
     var memBytes: Int64
-    let user: String
-    var isOwn: Bool { user == NSUserName() }
+    let uid: UInt32
+    var isOwn: Bool { uid == getuid() }
+    /// MacLimpio no se ofrece a cerrarse a sí misma.
+    var isSelf: Bool { pids.contains(ProcessInfo.processInfo.processIdentifier) }
+
+    var user: String {
+        if uid == getuid() { return NSUserName() }
+        if uid == 0 { return "sistema (root)" }
+        if let pw = getpwuid(uid) { return String(cString: pw.pointee.pw_name) }
+        return "uid \(uid)"
+    }
 }
 
 enum ProcessEngine {
     static func list() -> [ProcEntry] {
-        let r = Shell.run("/bin/ps", ["-axo", "pid=,pcpu=,rss=,user=,comm="], timeout: 10)
+        let r = Shell.run("/bin/ps", ["-axo", "pid=,pcpu=,rss=,uid=,comm="], timeout: 10)
         var out: [ProcEntry] = []
         for line in r.output.split(separator: "\n") {
             let cols = line.split(separator: " ", maxSplits: 4, omittingEmptySubsequences: true)
             guard cols.count == 5, let pid = Int32(cols[0]),
                   let cpu = Double(cols[1].replacingOccurrences(of: ",", with: ".")),
-                  let rss = Int64(cols[2]) else { continue }
-            out.append(ProcEntry(pid: pid, cpu: cpu, memBytes: rss * 1024, user: String(cols[3]),
+                  let rss = Int64(cols[2]), let uid = UInt32(cols[3]) else { continue }
+            out.append(ProcEntry(pid: pid, cpu: cpu, memBytes: rss * 1024, uid: uid,
                                  path: String(cols[4]).trimmingCharacters(in: .whitespaces)))
         }
         return out
@@ -46,7 +55,7 @@ enum ProcessEngine {
         var dict: [String: ProcessGroup] = [:]
         for e in entries {
             let app = outerApp(e.path)
-            let key = (app?.path ?? e.path) + "|" + e.user
+            let key = (app?.path ?? e.path) + "|\(e.uid)"
             let name = app.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") }
                 ?? URL(fileURLWithPath: e.path).lastPathComponent
             if var g = dict[key] {
@@ -56,7 +65,7 @@ enum ProcessEngine {
                 dict[key] = g
             } else {
                 dict[key] = ProcessGroup(id: key, name: name, appURL: app, pids: [e.pid],
-                                         cpu: e.cpu, memBytes: e.memBytes, user: e.user)
+                                         cpu: e.cpu, memBytes: e.memBytes, uid: e.uid)
             }
         }
         return Array(dict.values)

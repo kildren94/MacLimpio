@@ -27,25 +27,35 @@ enum LeftoversEngine {
         ("~/Library/LaunchAgents", "LaunchAgents")
     ]
 
-    static func scan(runningIDs: [String]) -> [Leftover] {
+    static func scan(runningIDs: [String], avoidContainers: Bool) -> [Leftover] {
         let installed = AppCatalog.knownIdentifiers(extra: runningIDs)
         let vendors = Set(installed.map { AppCatalog.vendor($0) })
         var out: [Leftover] = []
         for loc in locations {
-            guard let items = FS.children(of: FS.url(loc.path)) else { continue }
+            let folder = FS.url(loc.path)
+            if avoidContainers && Permissions.isInsideAppContainer(folder) { continue }
+            guard let items = FS.children(of: folder) else { continue }
             for item in items {
                 let id = AppCatalog.normalize(item.lastPathComponent)
                 guard AppCatalog.isReverseDNS(id),
                       !AppCatalog.isAppleIdentifier(id),
                       !AppCatalog.matchesInstalled(id, installed: installed) else { continue }
-                // Estas carpetas las usan herramientas de la línea de comandos o el propio sistema.
-                if id.hasPrefix("com.maclimpio") { continue }
-                let confident = !vendors.contains(AppCatalog.vendor(id))
+                var confident = !vendors.contains(AppCatalog.vendor(id))
+                // Un agente de inicio cuyo programa todavía existe no es un resto: puede ser
+                // una herramienta instalada sin app (VPN, drivers, utilidades de línea de comandos).
+                if confident, loc.label == "LaunchAgents", programStillExists(item) { confident = false }
                 out.append(Leftover(url: item, identifier: id, location: loc.label,
                                     size: FS.size(of: item), confident: confident))
             }
         }
         return out.sorted { ($0.confident ? 1 : 0, $0.size) > ($1.confident ? 1 : 0, $1.size) }
+    }
+
+    private static func programStillExists(_ plist: URL) -> Bool {
+        guard let dict = NSDictionary(contentsOf: plist) as? [String: Any] else { return true }
+        let program = (dict["Program"] as? String) ?? (dict["ProgramArguments"] as? [String])?.first
+        guard let p = program else { return false }
+        return FS.exists(FS.url(p))
     }
 }
 
@@ -56,6 +66,7 @@ final class LeftoversModel: ObservableObject {
     @Published var isScanning = false
     @Published var hasScanned = false
     @Published var message: String?
+    @Published var skippedContainers = false
 
     var totalSize: Int64 { items.reduce(0) { $0 + $1.size } }
     var selectedSize: Int64 { items.filter { selected.contains($0.url) }.reduce(0) { $0 + $1.size } }
@@ -65,7 +76,11 @@ final class LeftoversModel: ObservableObject {
         isScanning = true
         message = nil
         let running = NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier }
-        let found = await Task.detached(priority: .userInitiated) { LeftoversEngine.scan(runningIDs: running) }.value
+        let avoid = Permissions.avoidAppContainers
+        skippedContainers = avoid
+        let found = await Task.detached(priority: .userInitiated) {
+            LeftoversEngine.scan(runningIDs: running, avoidContainers: avoid)
+        }.value
         items = found
         selected = Set(found.filter { $0.confident }.map(\.url))
         isScanning = false

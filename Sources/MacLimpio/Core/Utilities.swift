@@ -97,9 +97,11 @@ enum FS {
 
     /// Mueve a la Papelera usando el mismo mecanismo que el Finder
     /// (pide contraseña de administrador si el archivo pertenece al sistema).
-    @MainActor
     static func recycle(_ urls: [URL], completion: @escaping @MainActor (_ trashed: [URL], _ error: Error?) -> Void) {
-        guard !urls.isEmpty else { completion([], nil); return }
+        guard !urls.isEmpty else {
+            Task { @MainActor in completion([], nil) }
+            return
+        }
         NSWorkspace.shared.recycle(urls) { result, error in
             let trashed = Array(result.keys)
             Task { @MainActor in
@@ -182,6 +184,20 @@ enum Permissions {
             return true
         }
         return false
+    }
+
+    /// En macOS 14+ leer el contenedor de otra app sin «Acceso total al disco» muestra un aviso
+    /// por cada app. En ese caso MacLimpio evita entrar en esas carpetas.
+    static var avoidAppContainers: Bool {
+        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 14 && !hasFullDiskAccess
+    }
+
+    static var containerFolders: [String] {
+        [FS.url("~/Library/Containers").path, FS.url("~/Library/Group Containers").path]
+    }
+
+    static func isInsideAppContainer(_ url: URL) -> Bool {
+        containerFolders.contains { url.path == $0 || url.path.hasPrefix($0 + "/") }
     }
 
     static func openFullDiskAccessSettings() {

@@ -92,6 +92,24 @@ enum AppCatalog {
             }
         }
         for e in extra { ids.insert(e.lowercased()) }
+        for id in spotlightIdentifiers() { ids.insert(id) }
+        if let own = Bundle.main.bundleIdentifier { ids.insert(own.lowercased()) }
+        return ids
+    }
+
+    /// Identificadores de todas las apps que Spotlight conoce, estén donde estén
+    /// (Descargas, discos externos, carpetas propias…), excepto las que están en la Papelera.
+    static func spotlightIdentifiers() -> [String] {
+        let r = Shell.run("/usr/bin/mdfind", ["kMDItemContentType == 'com.apple.application-bundle'"], timeout: 30)
+        guard r.status == 0 else { return [] }
+        var ids: [String] = []
+        for line in r.output.split(separator: "\n") {
+            let path = String(line)
+            guard path.hasPrefix("/"), !path.contains("/.Trash/") else { continue }
+            if let id = Bundle(url: URL(fileURLWithPath: path))?.bundleIdentifier {
+                ids.append(id.lowercased())
+            }
+        }
         return ids
     }
 

@@ -42,13 +42,13 @@ enum MaintenanceCatalog {
             MaintenanceTask(id: "launchservices", title: "Reparar el menú «Abrir con»",
                             detail: "Reconstruye la base de Launch Services: elimina apps duplicadas o desaparecidas del menú «Abrir con».",
                             icon: "list.bullet.rectangle", admin: false,
-                            command: "\(lsregister) -kill -r -domain local -domain system -domain user"),
+                            command: "'\(lsregister)' -kill -r -domain local -domain system -domain user 2>/dev/null || ('\(lsregister)' -delete; '\(lsregister)' -r -f -domain local -domain system -domain user)"),
             MaintenanceTask(id: "quicklook", title: "Restablecer Vista rápida",
                             detail: "Borra las miniaturas guardadas y recarga los complementos de Vista rápida (barra espaciadora).",
                             icon: "eye", admin: false, command: "/usr/bin/qlmanage -r cache; /usr/bin/qlmanage -r"),
             MaintenanceTask(id: "dock", title: "Reiniciar Dock y Finder",
                             detail: "Arregla íconos que no se actualizan, el Dock congelado o ventanas del Finder que no responden.",
-                            icon: "arrow.clockwise.circle", admin: false, command: "/usr/bin/killall Dock; /usr/bin/killall Finder")
+                            icon: "arrow.clockwise.circle", admin: false, command: "/usr/bin/killall Dock; /usr/bin/killall Finder; exit 0")
         ]
 
         let simulators = FS.url("~/Library/Developer/CoreSimulator/Devices")

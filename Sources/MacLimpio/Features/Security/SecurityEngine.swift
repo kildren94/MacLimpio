@@ -105,9 +105,17 @@ enum SecurityEngine {
                                detail: "Recomendado en redes públicas. Actívalo en Ajustes › Seguridad y privacidad › Firewall."))
         }
 
-        let xpPlist = URL(fileURLWithPath: "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist")
-        if let dict = NSDictionary(contentsOf: xpPlist), let v = dict["CFBundleShortVersionString"] as? String {
-            let date = FS.modificationDate(xpPlist)
+        let xpCandidates = [
+            "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist",
+            "/Library/Apple/System/Library/CoreServices/XProtect.app/Contents/Info.plist",
+            "/private/var/protected/xprotect/XProtect.bundle/Contents/Info.plist"
+        ].map { URL(fileURLWithPath: $0) }
+        // Se usa la copia más reciente
+        let xpPlist = xpCandidates
+            .filter { FS.exists($0) }
+            .max { (FS.modificationDate($0) ?? .distantPast) < (FS.modificationDate($1) ?? .distantPast) }
+        if let xp = xpPlist, let dict = NSDictionary(contentsOf: xp), let v = dict["CFBundleShortVersionString"] as? String {
+            let date = FS.modificationDate(xp)
             var detail = "Antimalware integrado de Apple, versión \(v)."
             if let d = date { detail += " Actualizado: \(Fmt.date(d))." }
             let stale = date.map { Date().timeIntervalSince($0) > 120 * 86_400 } ?? false
@@ -196,8 +204,11 @@ enum SecurityEngine {
                     let exe = FS.url(program)
                     let path = exe.path
                     let comps = exe.pathComponents.dropFirst()
-                    if comps.contains(where: { $0.hasPrefix(".") && $0 != "." && $0 != ".." }) {
-                        flag(.high, "Se ejecuta desde una carpeta oculta")
+                    let hiddenPath = comps.contains(where: { $0.hasPrefix(".") && $0 != "." && $0 != ".." })
+                    if hiddenPath {
+                        // Muchas herramientas de desarrollo viven en carpetas ocultas (~/.nvm, ~/.local…):
+                        // solo es grave si además el programa no tiene firma de un desarrollador.
+                        flag(.medium, "Se ejecuta desde una carpeta oculta")
                     }
                     if ["/tmp/", "/private/tmp/", "/var/tmp/", "/private/var/tmp/", "/Users/Shared/"].contains(where: { path.hasPrefix($0) }) {
                         flag(.high, "Se ejecuta desde una carpeta temporal o compartida")
@@ -221,6 +232,9 @@ enum SecurityEngine {
                             executables.append(exe)
                             let sig = CodeSign.inspect(path)
                             signer = sig.summary
+                            if hiddenPath && (!sig.signed || sig.adhoc) {
+                                flag(.high, "Programa sin firma de desarrollador escondido en una carpeta oculta")
+                            }
                             if !sig.signed {
                                 flag(.medium, "El programa no tiene firma de código")
                             } else if sig.adhoc {

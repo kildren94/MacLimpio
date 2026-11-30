@@ -132,9 +132,9 @@ private struct ProcessRow: View {
                 Button("Salir", action: onQuit)
                 Button("Forzar", action: onForce)
             }
-            .disabled(!group.isOwn)
+            .disabled(!group.isOwn || group.isSelf)
             .opacity(hover ? 1 : 0.35)
-            .help(group.isOwn ? "Cerrar" : "Proceso del sistema u otro usuario")
+            .help(group.isSelf ? "Es MacLimpio" : (group.isOwn ? "Cerrar" : "Proceso del sistema u otro usuario"))
         }
         .padding(.vertical, 2)
         .onHover { hover = $0 }
